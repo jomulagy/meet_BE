@@ -123,7 +123,7 @@ public class SendMessageService implements SendMessageUseCase {
     @Override
     public void sendScheduledPostNotification(String title, Long id, Member member) {
         TemplateArgs templateArgs = TemplateArgs.builder()
-                .title(title)
+                .title("remind " + title)
                 .but(String.valueOf(id))
                 .build();
         Message.POST.setTemplateArgs(templateArgs);
