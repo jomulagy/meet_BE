@@ -22,9 +22,13 @@ public enum ErrorCode {
 
     //카카오 메세지 API
     JSON_CONVERT_ERROR(HttpStatus.BAD_REQUEST,"Failed to process JSON"),
+    KAKAO_TOKEN_REFRESH_FAILED(HttpStatus.BAD_GATEWAY,
+            "카카오 연동 인증이 만료되었거나 유효하지 않습니다. 관리자에게 문의해 주세요."),
 
     //모임
     MEET_NOT_EXISTS(HttpStatus.NOT_FOUND, "존재하지 않는 모임 id 입니다."),
+    POST_NOTIFICATION_NOT_EXISTS(HttpStatus.NOT_FOUND, "존재하지 않는 알림입니다."),
+    POST_NOTIFICATION_RECIPIENT_REQUIRED(HttpStatus.BAD_REQUEST, "알림 수신자를 한 명 이상 선택해주세요."),
     VOTE_NOT_EXISTS(HttpStatus.NOT_FOUND, "존재하지 않는 투표 id 입니다."),
     MEET_EDIT_PERMISSION_REQUIRED(HttpStatus.FORBIDDEN, "편집 권한이 없는 유저 입니다."),
     VOTE_REQUIRED(HttpStatus.BAD_REQUEST, "투표한 필드는 편집 할 수 없습니다."),

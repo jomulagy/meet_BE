@@ -20,4 +20,6 @@ public interface SendMessageUseCase {
     void sendDepositPenalty(Member member, String meetTitle, String deadline);
 
     void sendVoteEndReminder(String title, String id);
+
+    void sendScheduledPostNotification(String title, Long id, Member member);
 }

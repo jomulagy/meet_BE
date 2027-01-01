@@ -17,6 +17,8 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.BodyInserters;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -27,6 +29,7 @@ import reactor.core.publisher.Mono;
 @Component
 @RequiredArgsConstructor
 public class MessageManager {
+    private static final String TEST_USER_ID = "-1";
     private final String REQUEST_URI = "http://43.203.36.37/";
     private final MemberRepository memberRepository;
     private final ObjectMapper objectMapper;
@@ -37,6 +40,10 @@ public class MessageManager {
     private String activeProfiles;
 
     public Mono<String> sendAll(Message msg){
+        if (isTestUser()) {
+            log.info("Skipping Kakao broadcast for TEST_USER");
+            return Mono.empty();
+        }
         if(!activeProfiles.contains("deploy")){
             return Mono.empty();
         }
@@ -95,6 +102,10 @@ public class MessageManager {
     }
 
     public Mono<String> send(Message message, Member member) {
+        if (isTestUser()) {
+            log.info("Skipping Kakao message for TEST_USER");
+            return Mono.empty();
+        }
         if(!activeProfiles.contains("deploy")){
             return Mono.empty();
         }
@@ -151,6 +162,10 @@ public class MessageManager {
     }
 
     public Mono<String> sendMe(Message message) {
+        if (isTestUser()) {
+            log.info("Skipping Kakao memo for TEST_USER");
+            return Mono.empty();
+        }
 //        if(!activeProfiles.contains("deploy")){
 //            return Mono.empty();
 //        }
@@ -197,6 +212,13 @@ public class MessageManager {
 
     private List<String> getAllUUIDs(){
         return getMemberPort.getAllUUIDs();
+    }
+
+    private boolean isTestUser() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null
+                && authentication.isAuthenticated()
+                && TEST_USER_ID.equals(authentication.getName());
     }
 
     private String convertListToJson(List<String> list) {

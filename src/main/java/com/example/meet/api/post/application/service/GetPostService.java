@@ -61,6 +61,9 @@ public class GetPostService implements GetPostUseCase {
                 .content(post.getContent())
                 .isAuthor(post.getAuthor().equals(user))
                 .isVoteClosed(post.getStatus() != VoteStatus.VOTE)
+                .type(post.getType().getName())
+                .canManageNotifications(user.getRole() == com.example.meet.infrastructure.enumulation.MemberRole.admin
+                        || post.getAuthor().getId().equals(user.getId()))
                 .build();
     }
 
