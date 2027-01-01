@@ -1,40 +1,35 @@
 package com.example.meet.batch;
 
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
-import com.example.meet.MeetApplication;
 import com.example.meet.batch.job.SendDepositWarningMessage;
-import com.example.meet.infrastructure.utils.MessageManager;
 import com.example.meet.infrastructure.repository.BatchLogRepository;
 import com.example.meet.infrastructure.repository.MemberRepository;
+import com.example.meet.infrastructure.utils.MessageManager;
+import java.util.List;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
+import org.quartz.JobDetail;
+import org.quartz.JobKey;
 import org.quartz.JobExecutionContext;
 
-@SpringBootTest(classes = MeetApplication.class)
-@ActiveProfiles("local")
-public class SendDepositWarningMessageTest {
-
-    @Autowired
-    private CommonJob sendDepositWarningMessage;
-
-    @Autowired
-    private BatchLogRepository batchLogRepository;
-
-    @Autowired
-    private MemberRepository memberRepository;
-
-    @Autowired
-    private MessageManager messageManager;
-
+class SendDepositWarningMessageTest {
     @Test
-    void perform(){
-        sendDepositWarningMessage = new SendDepositWarningMessage(batchLogRepository, memberRepository, messageManager);
-        // JobExecutionContext Mock 생성
-        JobExecutionContext jobExecutionContext = mock(JobExecutionContext.class);
+    void emptyRecipientListDoesNotSendMessages() {
+        BatchLogRepository batchLogRepository = mock(BatchLogRepository.class);
+        MemberRepository memberRepository = mock(MemberRepository.class);
+        MessageManager messageManager = mock(MessageManager.class);
+        when(memberRepository.findByDeposit(false)).thenReturn(List.of());
+        SendDepositWarningMessage job = new SendDepositWarningMessage(
+                batchLogRepository, memberRepository, messageManager);
 
-        sendDepositWarningMessage.performJob(jobExecutionContext);
+        JobExecutionContext context = mock(JobExecutionContext.class);
+        JobDetail detail = mock(JobDetail.class);
+        when(context.getJobDetail()).thenReturn(detail);
+        when(detail.getKey()).thenReturn(new JobKey("test"));
+        job.execute(context);
+
+        verifyNoInteractions(messageManager);
     }
 }

@@ -24,7 +24,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends GenericFilterBean {
     private final JwtTokenProvider jwtTokenProvider;
-    private final List<String> whiteList = List.of("/auth/login", "/auth/token/refresh", "/v2/api-docs", "/v3/api-docs",
+    private final List<String> whiteList = List.of("/auth/login", "/auth/token/refresh", "/auth/test-login", "/v2/api-docs", "/v3/api-docs",
             "/v3/api-docs/**", "/swagger-resources",
             "/swagger-resources/**", "/configuration/ui", "/configuration/security", "/swagger-ui/**",
             "/webjars/**", "/swagger-ui.html", "/api-reference", "/favicon.ico", "/test/**", "/batch/**");

@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.reactive.function.BodyInserters;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientRequestException;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 @Service
@@ -65,35 +66,45 @@ public class AuthService {
     @Transactional
     public Token refreshAccessToken() {
         Token kakaoToken = tokenRepository.findByName("kakao");
-        WebClient webClient = WebClient.builder().build();
-        webClient.post()
-                .uri("https://kauth.kakao.com/oauth/token")
-                .headers(headers -> headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED))
-                .body(BodyInserters.fromFormData("grant_type", "refresh_token")
-                        .with("client_id", kakaoRestApiKey)
-                        .with("refresh_token", kakaoToken.getRefreshToken())
-                        .with("client_secret", kakaoClientSecret)
-                )
-                .retrieve()
-                .bodyToMono(Map.class)
-                .doOnNext(response -> {
-                    kakaoToken.setAccessToken((String) response.get("access_token"));
-                    int expiresIn = (Integer) response.get("expires_in");
-                    kakaoToken.setExpiresIn(LocalDateTime.now().plusSeconds(expiresIn));
-                    if (response.containsKey("refresh_token")) {
-                        kakaoToken.setRefreshToken((String) response.get("refresh_token"));
-                    }
-                })
-                .doOnError(WebClientResponseException.class, ex -> {
-                    log.error(ex.getStatusCode().toString() + ex.getResponseBodyAsString());
-                })
-                .onErrorResume(error -> {
-                    return null;
-                })
-                .then()
-                .block();
+        if (kakaoToken == null || kakaoToken.getRefreshToken() == null
+                || kakaoToken.getRefreshToken().isBlank()) {
+            log.warn("Kakao admin refresh token is missing");
+            throw new BusinessException(ErrorCode.KAKAO_TOKEN_REFRESH_FAILED);
+        }
 
-                tokenRepository.save(kakaoToken);
-        return kakaoToken;
+        WebClient webClient = WebClient.builder().build();
+        try {
+            Map response = webClient.post()
+                    .uri("https://kauth.kakao.com/oauth/token")
+                    .headers(headers -> headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED))
+                    .body(BodyInserters.fromFormData("grant_type", "refresh_token")
+                            .with("client_id", kakaoRestApiKey)
+                            .with("refresh_token", kakaoToken.getRefreshToken())
+                            .with("client_secret", kakaoClientSecret))
+                    .retrieve()
+                    .bodyToMono(Map.class)
+                    .block();
+
+            if (response == null || !(response.get("access_token") instanceof String accessToken)
+                    || !(response.get("expires_in") instanceof Number expiresIn)) {
+                log.warn("Kakao admin token refresh response was incomplete");
+                throw new BusinessException(ErrorCode.KAKAO_TOKEN_REFRESH_FAILED);
+            }
+
+            kakaoToken.setAccessToken(accessToken);
+            kakaoToken.setExpiresIn(LocalDateTime.now().plusSeconds(expiresIn.longValue()));
+            if (response.get("refresh_token") instanceof String refreshToken && !refreshToken.isBlank()) {
+                kakaoToken.setRefreshToken(refreshToken);
+            }
+            return tokenRepository.save(kakaoToken);
+        } catch (BusinessException exception) {
+            throw exception;
+        } catch (WebClientResponseException exception) {
+            log.warn("Kakao admin token refresh rejected with HTTP status {}", exception.getStatusCode());
+            throw new BusinessException(ErrorCode.KAKAO_TOKEN_REFRESH_FAILED);
+        } catch (WebClientRequestException exception) {
+            log.warn("Kakao admin token refresh request failed");
+            throw new BusinessException(ErrorCode.KAKAO_TOKEN_REFRESH_FAILED);
+        }
     }
 }

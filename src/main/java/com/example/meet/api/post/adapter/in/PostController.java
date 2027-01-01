@@ -11,6 +11,10 @@ import com.example.meet.api.post.adapter.in.dto.in.UpdatePostRequestDto;
 import com.example.meet.api.post.adapter.in.dto.CreateMeetResponseDto;
 import com.example.meet.api.post.adapter.in.dto.out.UpdatePostResponseDto;
 import com.example.meet.api.post.adapter.in.dto.out.GetPostResponseDto;
+import com.example.meet.api.post.adapter.in.dto.in.SavePostNotificationRequestDto;
+import com.example.meet.api.post.adapter.in.dto.out.PostNotificationResponseDto;
+import com.example.meet.api.post.adapter.in.dto.out.PostNotificationRecipientResponseDto;
+import com.example.meet.api.post.application.service.PostNotificationService;
 import com.example.meet.api.post.application.port.in.CreatePostUseCase;
 import com.example.meet.api.post.application.port.in.GetPostUseCase;
 import com.example.meet.api.post.application.port.in.UpdatePostUseCase;
@@ -27,6 +31,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import jakarta.validation.Valid;
 
 @RestController
 @RequiredArgsConstructor
@@ -36,6 +41,35 @@ public class PostController {
     private final CreatePostUseCase createPostUseCase;
     private final GetPostUseCase getPostUseCase;
     private final UpdatePostUseCase updatePostUseCase;
+    private final PostNotificationService postNotificationService;
+
+    @GetMapping("/{postId}/notifications")
+    public CommonResponse<List<PostNotificationResponseDto>> getNotifications(@PathVariable Long postId) {
+        return CommonResponse.success(postNotificationService.findByPostId(postId));
+    }
+
+    @GetMapping("/{postId}/notifications/recipients")
+    public CommonResponse<List<PostNotificationRecipientResponseDto>> getNotificationRecipients(@PathVariable Long postId) {
+        return CommonResponse.success(postNotificationService.findRecipients(postId));
+    }
+
+    @PostMapping("/{postId}/notifications")
+    public CommonResponse<PostNotificationResponseDto> createNotification(@PathVariable Long postId,
+            @Valid @RequestBody SavePostNotificationRequestDto request) {
+        return CommonResponse.success(postNotificationService.create(postId, request));
+    }
+
+    @PutMapping("/{postId}/notifications/{notificationId}")
+    public CommonResponse<PostNotificationResponseDto> updateNotification(@PathVariable Long postId,
+            @PathVariable Long notificationId, @Valid @RequestBody SavePostNotificationRequestDto request) {
+        return CommonResponse.success(postNotificationService.update(postId, notificationId, request));
+    }
+
+    @DeleteMapping("/{postId}/notifications/{notificationId}")
+    public CommonResponse<Void> deleteNotification(@PathVariable Long postId, @PathVariable Long notificationId) {
+        postNotificationService.delete(postId, notificationId);
+        return CommonResponse.success();
+    }
 
     @PostMapping("/create/meet")
     public CommonResponse<CreateMeetResponseDto> createMeet(@RequestBody CreateMeetRequestDto requestDto){

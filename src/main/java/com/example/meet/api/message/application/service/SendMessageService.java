@@ -119,4 +119,14 @@ public class SendMessageService implements SendMessageUseCase {
         Message.VOTE_END_REMIND.setTemplateArgs(templateArgs);
         messageManager.sendAll(Message.VOTE_END_REMIND).block();
     }
+
+    @Override
+    public void sendScheduledPostNotification(String title, Long id, Member member) {
+        TemplateArgs templateArgs = TemplateArgs.builder()
+                .title(title)
+                .but(String.valueOf(id))
+                .build();
+        Message.POST.setTemplateArgs(templateArgs);
+        messageManager.send(Message.POST, member).block();
+    }
 }

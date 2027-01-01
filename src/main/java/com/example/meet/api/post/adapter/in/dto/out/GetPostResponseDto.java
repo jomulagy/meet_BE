@@ -21,4 +21,5 @@ public class GetPostResponseDto {
     private boolean isAuthor;
     private boolean isVoteClosed;
     private String type;
+    private boolean canManageNotifications;
 }
